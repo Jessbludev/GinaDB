@@ -108,3 +108,54 @@ bitácora (`REGISTRO-DE-CAMBIOS.md`), sin reescribir esta nota.
 7. **`core.filemode=false`**: el sandbox reciclado restaura mode-bits 755 en
    todo el árbol; es ruido del entorno, no un cambio real (verificado con
    `git diff` de contenido).
+
+## Sesión 3 — B7 planner (release r1)
+
+Se aplica la misma regla: los supuestos son reversibles y se corrigen con
+una entrada nueva en la bitácora, sin reescribir esta nota.
+
+### Supuestos tomados (con porqué e impacto)
+
+1. **Numeración de sesiones.** La sesión previa se agotó por contexto sin
+   llegar a hacer commits (el árbol quedó en `2c0dfc5`). El usuario comisionó
+   directamente «Sesión 3 como release para (B7 planner)»; se toma su mensaje
+   como el Task Packet de esta sesión (congelado en `TASK-PACKET-S3.md`) y
+   B7 como el bloque de esta sesión (regla: 1 bloque por sesión).
+   *Impacto:* ninguna decisión de la sesión perdida quedó aplazada que no
+   esté ya cubierta por D5 («próxima sesión según el usuario»).
+2. **B7 con su puerta de entrada abierta.** §4 del doc de bloques pide
+   «B1, B3; estadísticas» cerrados antes de B7, y §6 dice no empezar antes.
+   El usuario lo comisionó de forma explícita, así que se implementa la parte
+   de B7 que **sí** puede cerrarse hoy sin reabrir decisiones: la capa de
+   composición (planner + ejecutor de joins) sobre la **C ABI congelada**
+   (P11, el único contrato estable disponible), con estadísticas vivas del
+   propio motor. Lo que exige kernel Zig propio queda aplazado y listado
+   abajo. *Impacto:* B7-r1 no toca formatos ni WAL; el bloque madura sin
+   crear deuda de diseño.
+3. **Modo de archivo del sandbox.** El entorno cambió los modos de los
+   archivos (100644→100755) con cero cambios de contenido (diff 0 líneas).
+   Se fijó `core.filemode=false` (config local del repo, viaja en `.git`,
+   no toca contenido). *Impacto:* el status queda limpio y ningún commit
+   arrastra ruido de modos.
+4. **Idioma de EXPLAIN y CLI `gina-query`.** La salida de `EXPLAIN` y los
+   mensajes del CLI van en inglés (consistente con «código y mensajes en
+   inglés»); los documentos de gobernanza en español. Igual que en la
+   Sesión 1.
+5. **`/b7-demo-data/` en `.gitignore`.** El CLI `gina-query` siembra su
+   propio directorio de datos demo (determinista, se borra antes de sembrar).
+   Se ignora igual que los demás directorios de datos de pruebas.
+
+### Desviaciones registradas (protocolo de la skill)
+
+- Ninguna fuera del alcance del TASK-PACKET-S3. Los archivos tocados son
+  exactamente los listados ahí. Cero cambios en el motor C++.
+
+### Decisiones pendientes (no abrir sin el usuario)
+
+| # | Tema | Contexto |
+|---|---|---|
+| D6 | Persistencia de estadísticas (histogramas, ndistinct) y mantenimiento incremental | Exige kernel Zig (F2+); r1 usa cardinalidad viva + heurísticas documentadas |
+| D7 | Hash join con derrame a disco | Ligado a B2 (buffer pool); r1: hash join solo si el lado build cabe en el tope configurado, si no elige otra estrategia |
+| D8 | Re-asociación global de árboles de joins (bushy plans) | r1 decide estrategia y lado por nodo; enumeración global → r2 |
+| D9 | FK declarativas con integridad en escritura | r1 no las implementa (exige ruta de escritura); solo quedaría como hint del planner |
+| D10 | B5/B6 (pre/post-filtro KNN, Traverse) sobre el planner r1 | Depende de este release; el registro de la sesión lo deja sentado |
