@@ -59,7 +59,34 @@ pub fn build(b: *std.Build) void {
         }),
     });
     const run_tests = b.addRunArtifact(tests);
-    b.step("test", "Run ginaread parser tests").dependOn(&run_tests.step);
+    const test_step = b.step("test", "Run ginaread parser + B7 planner tests");
+    test_step.dependOn(&run_tests.step);
+
+    // ---- B7 planner tests (pure: no libginadb needed) -----------------------
+    const planner_mod = b.createModule(.{
+        .root_source_file = b.path("planner.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const planner_tests = b.addTest(.{ .root_module = planner_mod });
+    const run_planner_tests = b.addRunArtifact(planner_tests);
+    test_step.dependOn(&run_planner_tests.step);
+
+    // ---- B7 planner CLI: gina-query (links the C++ engine's shared lib) ----
+    const query_step = b.step("query", "Build the B7 planner CLI (needs ../libginadb.so)");
+    const query_mod = b.createModule(.{
+        .root_source_file = b.path("query.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "planner", .module = planner_mod },
+        },
+    });
+    query_mod.addLibraryPath(b.path("../"));
+    query_mod.linkSystemLibrary("ginadb", .{});
+    query_mod.link_libc = true;
+    const query_exe = b.addExecutable(.{ .name = "gina-query", .root_module = query_mod });
+    query_step.dependOn(&b.addInstallArtifact(query_exe, .{}).step);
 
     // ---- FFI demo (optional; links the C++ engine's shared library) ---------
     const ffi_step = b.step("ffi-demo", "Build the Zig FFI demo (needs ../libginadb.so)");
