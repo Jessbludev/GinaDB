@@ -19,6 +19,7 @@ zig/zig-out/
 
 # runtime/test database directories
 /demo-data/
+/b7-demo-data/
 /bench-reopen-data/
 /bench-xval-data/
 /bench-data/
