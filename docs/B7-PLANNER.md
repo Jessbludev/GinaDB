@@ -149,7 +149,7 @@ Criterios verificados en la sesión:
   (`SeqScan owns`) y la estrategia explica la sonda; una anotación
   "probe target" es cosmética para r2.
 - Merge join solo cuando ambos lados pueden entregarse ordenados por la
-columna de join (PK/índice); no hay merge con orden externo (D8).
+  columna de join (PK/índice); no hay merge con orden externo (D8).
 
 ## 8. Pendiente del bloque (registrado en NOTA-DE-ALCANCE)
 
